@@ -196,7 +196,7 @@ jobs:
           name: gradle-artifacts
           path: ./artifacts
 
-      - uses: morinoparty/fukurou@d2834e454bd6541db83bb646465f3ef565b0675c # v2.2.1
+      - uses: morinoparty/fukurou@5c6d193e67962d17d47b8e5920f6759e1bcebb02 # v3.0.1
         with:
           accept-eula: "true" # Minecraft EULA に同意する: https://aka.ms/MinecraftEULA
           minecraft-version: ${{ matrix.minecraft-version }}
