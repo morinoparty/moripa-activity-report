@@ -169,7 +169,7 @@ jobs:
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
     steps:
-      - uses: morinoparty/fukurou/versions@d2834e454bd6541db83bb646465f3ef565b0675c # v2.2.1
+      - uses: morinoparty/fukurou/versions@5c6d193e67962d17d47b8e5920f6759e1bcebb02 # v3.0.1
         id: versions
         with:
           minecraft-version: 26.2-
