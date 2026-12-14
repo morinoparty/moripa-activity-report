@@ -211,7 +211,7 @@ jobs:
     if: ${{ !cancelled() && needs.build-gradle.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: morinoparty/fukurou/ui@d2834e454bd6541db83bb646465f3ef565b0675c # v2.2.1
+      - uses: morinoparty/fukurou/ui@5c6d193e67962d17d47b8e5920f6759e1bcebb02 # v3.0.1
         with:
           upload: "false"
           retention-days: "1"
