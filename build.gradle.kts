@@ -47,7 +47,15 @@ allprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
     repositories {
-        mavenCentral()
+        // fukurou は JitPack にしかないため、JitPack だけに問い合わせる。
+        // ほかのリポジトリ (oss.sonatype.org は Maven Central にリダイレクトされる) に問い合わせると、
+        // CI では 429 (Too Many Requests) で解決が止まることがある
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") }
+            filter { includeModule("com.github.morinoparty", "fukurou") }
+        }
+        // Maven Central の Google Cloud Storage ミラー。429 を避けるため先に見る
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://oss.sonatype.org/content/groups/public/")
         maven("https://oss.sonatype.org/content/repositories/snapshots/")
@@ -57,6 +65,8 @@ allprojects {
         // LibertyBans の API (bans-api) と、それが依存する Omnibus
         maven("https://mvn-repo.arim.space/affero-gpl3/")
         maven("https://mvn-repo.arim.space/lesser-gpl3/")
+        // ミラーに未反映のものだけ Maven Central に問い合わせる。先に問い合わせると、ほかのリポジトリにある依存でも 429 で止まることがある
+        mavenCentral()
     }
 
     dependencies {
