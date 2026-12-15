@@ -77,12 +77,12 @@ jobs:
           sed -i "s/VersionPlaceholder/${{ env.COMMIT_SHORT_SHA }}/" ./gradle.properties
 
       - name: Build with Gradle
-        continue-on-error: true
         run: ./gradlew build
 
       - name: Publish test results
         id: publish-test-results
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        # テストが失敗してもレポートは公開する (ジョブ自体は失敗のまま)
         if: success() || failure()
         with:
           report_paths: './**/build/test-results/test/TEST-*.xml'
