@@ -13,15 +13,13 @@ permissions:
   packages: read
 
 env:
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   AWS_EC2_METADATA_DISABLED: true
-  AWS_REGION: auto
+  AWS_REGION: ${{ secrets.MORINOPARTY_CI_AWS_REGION }}
   AWS_CLI_FILE_ENCODING: UTF-8
   AWS_DEFAULT_S3_SIGNATURE_VERSION: s3v4
-  S3_UPLOAD_BUCKET: ${{ secrets.S3_UPLOAD_BUCKET }}
-  S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
-  PREVIEW_BASE_URL: ${{ vars.PREVIEW_BASE_URL }}
+  S3_UPLOAD_BUCKET: ${{ secrets.MORINOPARTY_CI_S3_UPLOAD_BUCKET }}
+  S3_ENDPOINT: ${{ secrets.MORINOPARTY_CI_S3_ENDPOINT }}
+  S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
   PROJECT_NAME: MoripaActivityReport
   # GitHub Packages の moripa-utils-api の取得に使う (公開パッケージでも認証が必要)
   GITHUB_ACTOR: ${{ github.actor }}
@@ -35,7 +33,7 @@ jobs:
     outputs:
       commit_sha: ${{ steps.vars.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set short git commit SHA
         id: vars
@@ -55,16 +53,18 @@ jobs:
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '25'
 
       # Gradle キャッシュの設定（setup-gradle を使用）
-      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
+          # Gradle の Terms of Use (https://gradle.com/legal/terms-of-use/) に同意して enhanced キャッシュを使う
+          cache-provider: enhanced
           # configuration cache を保存・復元するための暗号化キー (未設定なら configuration cache は保存されない)
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
@@ -82,7 +82,7 @@ jobs:
 
       - name: Publish test results
         id: publish-test-results
-        uses: mikepenz/action-junit-report@e08919a3b1fb83a78393dfb775a9c37f17d8eea6 # v6.0.1
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: success() || failure()
         with:
           report_paths: './**/build/test-results/test/TEST-*.xml'
@@ -103,12 +103,12 @@ jobs:
 
       # GitHub Attestations で署名
       - name: Attest JAR artifacts
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: './gradle-artifacts/jars/*.jar'
 
       - name: Upload Gradle artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gradle-artifacts
           path: ./gradle-artifacts
@@ -121,63 +121,46 @@ jobs:
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '25'
 
       # Gradle キャッシュの設定（Dokka 生成用）
-      - uses: gradle/actions/setup-gradle@8379f6a1328ee0e06e2bb424dadb7b159856a326 # v4.4.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
+          # Gradle の Terms of Use (https://gradle.com/legal/terms-of-use/) に同意して enhanced キャッシュを使う
+          cache-provider: enhanced
           # configuration cache を保存・復元するための暗号化キー (未設定なら configuration cache は保存されない)
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      # Vite+ (vp)、Node (docs/.node-version)、pnpm (docs/package.json の packageManager) をまとめて入れ、
+      # lockfile を固定したまま docs の依存を install する。vp のバージョンは docs/pnpm-workspace.yaml の catalog から決まる
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
-          node-version: '26'
-
-      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
-        name: Install pnpm
-        with:
-          version: 10
-          run_install: false
-
-      # pnpm キャッシュの設定
-      - name: Get pnpm store directory
-        id: pnpm-cache
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        name: Setup pnpm cache
-        with:
-          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          working-directory: docs
+          node-version-file: .node-version # working-directory からの相対パス
+          cache: true # pnpm store を lockfile ごとにキャッシュ
+          run-install: |
+            args: ["--frozen-lockfile"]
 
       - name: Change wrapper permissions
         run: chmod +x ./gradlew
 
-      - name: Install docs dependencies
-        working-directory: docs
-        run: pnpm install
-
       - name: Generate Dokka API documentation
         run: ./gradlew dokkaGenerate
 
-      - name: Build Fumadocs
+      - name: Build docs (Fumadocs + TanStack Start)
         working-directory: docs
         env:
           BASE_PATH: /${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs
         run: pnpm run build
 
       - name: Upload docs artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-artifacts
           path: ./docs/out
@@ -191,40 +174,83 @@ jobs:
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
     steps:
-      - uses: morinoparty/fukurou/versions@d2834e454bd6541db83bb646465f3ef565b0675c # v2.2.1
+      - uses: morinoparty/fukurou/versions@5c6d193e67962d17d47b8e5920f6759e1bcebb02 # v3.0.1
         id: versions
         with:
           minecraft-version: 26.2-
+          # Paper がまだ alpha のバージョン (26.4 など) も含める。game-test ジョブの PAPER_CHANNEL と同じ値にする
+          paper-channel: alpha
 
-  # build-gradle が作った JAR を使い、game-test/ のシナリオを実行する (Gradle のビルドをやり直さない)
+  # build-gradle が作った JAR を使い、paper/src/gameTest のテストを :paper:gameTest で実行する (プラグインはビルドし直さない)
   game-test:
     name: In-game test (Minecraft ${{ matrix.minecraft-version }})
     needs: [build-gradle, game-test-versions]
     runs-on: ubuntu-24.04
-    # 10 + N_reset x 1 分 (fukurou の docs/usage.md の "Estimating timeout-minutes" を参照)
-    timeout-minutes: 15
+    # Gradle でのテストのコンパイル ~3 分 + サーバーの起動とプレイヤーの参加 ~6 分 + テスト 1 件 ~1 分
+    # (fukurou の docs/usage.md の "Estimating timeout-minutes" を参照)
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         minecraft-version: ${{ fromJSON(needs.game-test-versions.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      # テストのソースと Gradle の設定を読むためにチェックアウトする
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Download JAR artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: gradle-artifacts
-          path: ./artifacts
+          path: ${{ runner.temp }}/artifacts
 
-      - uses: morinoparty/fukurou@d2834e454bd6541db83bb646465f3ef565b0675c # v2.2.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          accept-eula: "true" # Minecraft EULA に同意する: https://aka.ms/MinecraftEULA
+          distribution: 'temurin'
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # enhanced キャッシュを使う (Gradle の利用規約に同意済み: https://gradle.com/legal/terms-of-use/)
+          cache-provider: enhanced
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # Xvfb・xdotool・xmodmap・Mesa/lavapipe を入れ、PortableMC とアセットのキャッシュを戻す。
+      # lavapipe (Vulkan のソフトウェア描画) が無いと、GPU の無いランナーでは 26.4 以降のクライアントが起動できない
+      - id: fukurou
+        uses: morinoparty/fukurou/setup@5c6d193e67962d17d47b8e5920f6759e1bcebb02 # v3.0.1
+        with:
           minecraft-version: ${{ matrix.minecraft-version }}
-          suite: game-test/fukurou.yml
-          plugins-dir: artifacts/jars
-          plugins: "${{ env.PROJECT_NAME }}-paper-*.jar"
+
+      - name: Run the game tests
+        env:
+          MINECRAFT_VERSION: ${{ matrix.minecraft-version }}
+          OUT_DIR: ${{ runner.temp }}/fukurou-out
+          WORK_DIR: ${{ steps.fukurou.outputs.work-dir }}
+          JARS_DIR: ${{ runner.temp }}/artifacts/jars
+        run: |
+          # build-gradle ジョブの JAR (名前にコミットの SHA が入る) をテスト対象にする
+          plugin_jar="$(ls "$JARS_DIR"/${PROJECT_NAME}-paper-*.jar)"
+          # fukurou.acceptEula で Minecraft EULA (https://aka.ms/MinecraftEULA) に同意する
+          chmod +x ./gradlew
+          ./gradlew :paper:gameTest --no-daemon --console=plain \
+            -Pfukurou.acceptEula=true \
+            "-Pfukurou.minecraftVersion=$MINECRAFT_VERSION" \
+            -Pfukurou.paperChannel=alpha \
+            "-Pfukurou.plugin.activityreport=$plugin_jar" \
+            "-Pfukurou.outDir=$OUT_DIR" \
+            "-Pfukurou.workDir=$WORK_DIR"
+
+      # 1 バージョン = 1 artifact。中にサーバーごとの paper-<ver>-<label>/ が入る (game-test-site ジョブがまとめる)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fukurou-paper-${{ matrix.minecraft-version }}
+          path: ${{ runner.temp }}/fukurou-out
+          if-no-files-found: warn
+          retention-days: 1
 
   # 全バージョンの結果を 1 つのビューアーにまとめる (S3 へのアップロードは upload-s3 ジョブで行う)
   game-test-site:
@@ -233,8 +259,29 @@ jobs:
     if: ${{ !cancelled() && needs.build-gradle.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: morinoparty/fukurou/ui@d2834e454bd6541db83bb646465f3ef565b0675c # v2.2.1
+      - name: Download fukurou artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: fukurou-paper-*
+          path: ${{ runner.temp }}/fukurou-artifacts
+
+      # ビューアーのサイズの大半はスクリーンショットの PNG なので、同じファイル名のまま減色して小さくする
+      - name: Compress screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pngquant > /dev/null
+          before=$(du -sb "$RUNNER_TEMP/fukurou-artifacts" | cut -f1)
+          # 品質が下限に届かない画像 (終了コード 99) や小さくならない画像 (98) は元のまま残すため、終了コードは無視する
+          find "$RUNNER_TEMP/fukurou-artifacts" -name '*.png' -print0 \
+            | xargs -0 -r -n 1 -P 4 pngquant --force --ext .png --skip-if-larger --strip --quality 60-90 || true
+          after=$(du -sb "$RUNNER_TEMP/fukurou-artifacts" | cut -f1)
+          echo "fukurou artifacts: $before bytes -> $after bytes"
+
+      - uses: morinoparty/fukurou/ui@5c6d193e67962d17d47b8e5920f6759e1bcebb02 # v3.0.1
+        with:
+          artifacts-dir: ${{ runner.temp }}/fukurou-artifacts
+          # サーバーとクライアントのログは失敗を調べるときにだけ見るので、テストが失敗したときだけ含める
+          include-logs: ${{ needs.game-test.result != 'success' }}
           upload: "false"
           retention-days: "1"
 
@@ -242,13 +289,16 @@ jobs:
   upload-s3:
     needs: [setup, build-gradle, build-docs, game-test-site]
     # in-game テストが失敗しても、ほかのレポートはアップロードする
-    if: ${{ !cancelled() && needs.build-gradle.result == 'success' && needs.build-docs.result == 'success' }}
+    if: ${{ !cancelled() && github.actor != 'dependabot[bot]' && needs.build-gradle.result == 'success' && needs.build-docs.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+      # 書き込み用の認証情報はアップロードするこのジョブだけに渡す (PR のコードを実行するビルドのジョブには渡さない)
+      AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ./artifacts
 
@@ -262,25 +312,51 @@ jobs:
           mv ./artifacts/docs-artifacts/* ./upload/docs/
           cp -r ./artifacts/fukurou-site ./upload/fukurou || echo "No in-game test report"
 
-      - name: Upload to S3 (parallel)
+      # rclone の最新リリースを入れる (apt の 1.60 は R2 への転送で NotImplemented が多発する)。
+      # 取得したバイナリは actions のキャッシュに保存され、アクション自体の更新は Dependabot が行う
+      - uses: AnimMouse/setup-rclone@26ef2133e09fd383329a1d4c1fbe6a71db1976c9 # v1.12.0
+
+      # aws s3 cp はファイルごとの処理が遅く、--only-show-errors では進捗も出ないため rclone で送る。
+      # rclone は単一プロセスで接続を再利用しながら高い並列数で転送し、5 秒ごとに進捗をログに出す
+      - name: Upload to S3
+        env:
+          RCLONE_CONFIG_S3_TYPE: s3
+          RCLONE_CONFIG_S3_PROVIDER: Cloudflare
+          RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${{ env.AWS_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_S3_REGION: ${{ env.AWS_REGION }}
+          RCLONE_CONFIG_S3_ENDPOINT: ${{ env.S3_ENDPOINT }}
+          RCLONE_CONFIG_S3_NO_CHECK_BUCKET: "true"
         run: |
-          # AWS CLIの並列リクエスト数を増やす
-          aws configure set default.s3.max_concurrent_requests 50
+          # secret が空のまま進むと、誤ったキーにアップロードしたり PR コメントの URL が壊れたりするため止める
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_ENDPOINT S3_UPLOAD_BUCKET S3_PUBLIC_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty (check the MORINOPARTY_CI_* organization secrets)"
+              exit 1
+            fi
+          done
 
-          S3_BASE="s3://${{ env.S3_UPLOAD_BUCKET }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}"
-          S3_OPTS="--endpoint-url ${S3_ENDPOINT} --only-show-errors"
+          # xargs から起動する sh でも参照できるよう export する
+          export PREFIX="${PROJECT_NAME}/${COMMIT_SHORT_SHA}"
 
-          # JAR と Docs と レポートを並列でアップロード
-          aws s3 cp ./upload/jars $S3_BASE/jars $S3_OPTS --recursive &
-          aws s3 cp ./upload/junit $S3_BASE/junit $S3_OPTS --recursive &
-          aws s3 cp ./upload/detekt $S3_BASE/detekt $S3_OPTS --recursive &
-          aws s3 cp ./upload/docs $S3_BASE/docs $S3_OPTS --recursive &
-          if [ -d ./upload/fukurou ]; then
-            aws s3 cp ./upload/fukurou $S3_BASE/fukurou $S3_OPTS --recursive &
-          fi
+          # JAR・Docs・レポートをまとめて 1 プロセスで送る
+          rclone copy ./upload "s3:${S3_UPLOAD_BUCKET}/${PREFIX}" \
+            --transfers=32 --checkers=32 --stats=5s --stats-one-line -v
 
-          # 全ての並列アップロードを待機
-          wait
+          # 公開ドメインはディレクトリの URL から index.html を自動で解決しない。
+          # docs のリンクは末尾スラッシュ (<PREFIX>/docs/development/game-test/) なので、各 index.html を
+          # 末尾スラッシュのキーとしても置き、リンク先や直接開いた URL が 404 にならないようにする
+          find ./upload/docs -name index.html -print0 \
+            | xargs -0 -P 16 -I {} sh -c '
+                relative="${1#./upload/docs/}"
+                aws s3api put-object \
+                  --bucket "$S3_UPLOAD_BUCKET" \
+                  --key "$PREFIX/docs/${relative%index.html}" \
+                  --body "$1" \
+                  --content-type "text/html; charset=utf-8" \
+                  --endpoint-url "$S3_ENDPOINT" > /dev/null
+              ' _ {}
+
           echo "S3 upload completed"
 
   # コメント作成ジョブ
@@ -291,10 +367,10 @@ jobs:
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download JAR artifacts for comment generation
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: gradle-artifacts
           path: ./artifacts/gradle-artifacts
@@ -326,12 +402,12 @@ jobs:
 
       - name: Create comment file
         env:
-          JAR_DOWNLOAD_BASE: "${{ env.PREVIEW_BASE_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/jars"
-          JUNIT_REPORT_URL: "${{ env.PREVIEW_BASE_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/junit/index.html"
-          GAME_TEST_REPORT_URL: "${{ env.PREVIEW_BASE_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/fukurou/index.html"
-          DETEKT_REPORT_URL: "${{ env.PREVIEW_BASE_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/detekt/detekt.html"
-          DOCS_PREVIEW_URL: "${{ env.PREVIEW_BASE_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs/index.html"
-          DOKKA_URL: "${{ env.PREVIEW_BASE_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs/dokka/index.html"
+          JAR_DOWNLOAD_BASE: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/jars"
+          JUNIT_REPORT_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/junit/index.html"
+          GAME_TEST_REPORT_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/fukurou/index.html"
+          DETEKT_REPORT_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/detekt/detekt.html"
+          DOCS_PREVIEW_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs/index.html"
+          DOKKA_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs/dokka/index.html"
           LIMIT_TIME: ${{ env.LIMIT_TIME }}
         run: |
           cat << EOF > comment.md
