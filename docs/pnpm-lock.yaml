@@ -52,8 +52,8 @@ importers:
         version: 4.0.0
     devDependencies:
       '@morinoparty/chlorophyll-react':
-        specifier: 0.9.0
-        version: 0.9.0(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.7.0)(@pandacss/types@2.7.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.1.0
+        version: 1.1.0(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.7.0)(@pandacss/types@2.7.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@pandacss/dev':
         specifier: ^2.7.0
         version: 2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35)
@@ -163,10 +163,6 @@ packages:
     resolution: {integrity: sha512-4FReFlhYgNWMP0TtJaRKdaaARKakI6Gy6j47eOX5fEqVDO3UyftaxM9vHWvGLgWcX88sYJ8w+3ofHuBTrrpXDA==}
     engines: {node: '>=6.0.0'}
     hasBin: true
-
-  '@babel/runtime@7.29.15':
-    resolution: {integrity: sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q==}
-    engines: {node: '>=6.9.0'}
 
   '@babel/runtime@7.29.20':
     resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
@@ -487,8 +483,8 @@ packages:
     resolution: {integrity: sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==}
     engines: {node: '>=22.12.0'}
 
-  '@morinoparty/chlorophyll-react@0.9.0':
-    resolution: {integrity: sha512-11gutgaUVkrU6kZgB2uks/aLF3Qg/QsnZPYwZBvKX77JcjWQQAPNYcBOqiaP9AXqN0zsRcvppP0VeC9+yEfP4Q==}
+  '@morinoparty/chlorophyll-react@1.1.0':
+    resolution: {integrity: sha512-cCzyvVolLIcMb9NZgTv7L9eRp8C0IBZdyXIEYTQf2/ggY1XVZ9Xeb9WDIkNKO1/JhTJehzEqd6I+gv6r3+c22Q==}
     peerDependencies:
       '@pandacss/dev': ^2.0.0
       '@pandacss/preset-base': ^2.0.0
@@ -3958,8 +3954,6 @@ snapshots:
     dependencies:
       '@babel/types': 7.29.18
 
-  '@babel/runtime@7.29.15': {}
-
   '@babel/runtime@7.29.20': {}
 
   '@babel/runtime@8.1.8': {}
@@ -4235,7 +4229,7 @@ snapshots:
     dependencies:
       '@chevrotain/types': 13.2.0
 
-  '@morinoparty/chlorophyll-react@0.9.0(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.7.0)(@pandacss/types@2.7.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@morinoparty/chlorophyll-react@1.1.0(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.7.0)(@pandacss/types@2.7.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@ark-ui/react': 5.40.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@pandacss/dev': 2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35)
@@ -4567,7 +4561,7 @@ snapshots:
 
   '@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.156.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.20
       '@types/webxr': 0.5.24
       base64-js: 1.5.1
       buffer: 6.0.3
