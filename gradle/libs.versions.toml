@@ -18,7 +18,7 @@ mockBukkit = "4.134.1"
 # 土地保護 (claim) の削除を報告する。実行時は GriefPrevention プラグイン側のクラスを使う
 griefprevention = "16.18.8"
 # チケットのクローズに使う MoripaUtils の公開 API (GitHub Packages)
-moripaUtils = "0.2.0"
+moripaUtils = "0.4.0"
 # 処罰を報告する LibertyBans の API。実行時は LibertyBans プラグイン側のクラスを使う
 libertybans = "1.1.4"
 
